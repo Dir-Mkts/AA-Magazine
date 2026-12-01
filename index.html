@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Americas Alliance Magazine — Edición 01</title>
+<style>
+  :root{ --navy:#0E2A43; --teal:#1F7A8C; --ink:#EAF2F5; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:radial-gradient(circle at 50% 0%, #15344d 0%, #081521 65%, #050d15 100%);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    display:flex; flex-direction:column; height:100vh; overflow:hidden; user-select:none;
+  }
+  .topbar{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+    padding:10px 18px; background:rgba(5,13,21,.55); backdrop-filter:blur(6px);
+    border-bottom:1px solid rgba(255,255,255,.08); z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:.02em}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8FD3E0,var(--navy) 70%)}
+  .pageinfo{font-size:13px;color:#9FC7D2;font-variant-numeric:tabular-nums}
+  .topbtns{display:flex;gap:8px}
+  .iconbtn{
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    width:34px;height:34px;border-radius:8px; display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:16px; transition:background .15s;
+  }
+  .iconbtn:hover{background:rgba(255,255,255,.18)}
+  .iconbtn:active{transform:scale(.94)}
+
+  .stage{ position:relative; flex:1 1 auto; display:flex; align-items:center; justify-content:center; min-height:0; padding:22px; }
+  .perspective{ perspective:2800px; perspective-origin:50% 50%; }
+  .book{ position:relative; filter:drop-shadow(0 22px 50px rgba(0,0,0,.55)); background:#07131e; border-radius:3px; overflow:visible; }
+  .half{ position:absolute; top:0; bottom:0; width:50%; overflow:hidden; background:#0b1b2a; }
+  .half.l{ left:0; }
+  .half.r{ left:50%; }
+  .half img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .half.blank{ display:flex; align-items:center; justify-content:center; }
+  .half.blank .mark{ width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a4f68,#07131e 70%); opacity:.6; }
+  .half.l{ box-shadow: inset -9px 0 16px -11px rgba(0,0,0,.55); }
+  .half.r{ box-shadow: inset 9px 0 16px -11px rgba(0,0,0,.55); }
+
+  .leaf{ position:absolute; top:0; width:50%; height:100%; z-index:5; transform-style:preserve-3d; }
+  .leaf .face{ position:absolute; inset:0; backface-visibility:hidden; overflow:hidden; background:#0b1b2a; }
+  .leaf .face img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .leaf .face.back{ transform:rotateY(180deg); }
+  .leaf .shade{ position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; }
+
+  .zoomOverlay{
+    position:fixed; inset:0; background:rgba(3,8,14,.92);
+    display:flex; align-items:center; justify-content:center; z-index:100; cursor:zoom-out; padding:30px;
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .zoomOverlay.show{ opacity:1; pointer-events:auto; }
+  .zoomOverlay img{ max-width:100%; max-height:100%; object-fit:contain; box-shadow:0 10px 60px rgba(0,0,0,.6); border-radius:2px; }
+
+  .navbtn{
+    position:absolute; top:50%; transform:translateY(-50%); width:46px;height:46px;border-radius:50%;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); color:var(--ink);
+    display:flex;align-items:center;justify-content:center; font-size:20px;cursor:pointer;z-index:40;
+    transition:background .15s, opacity .15s;
+  }
+  .navbtn:hover{background:rgba(255,255,255,.2)}
+  .navbtn.prev{left:12px} .navbtn.next{right:12px}
+  .navbtn[disabled]{opacity:.22;cursor:default;pointer-events:none}
+
+  .strip-wrap{ flex:0 0 auto; background:rgba(5,13,21,.6); border-top:1px solid rgba(255,255,255,.08); padding:10px 14px; backdrop-filter:blur(6px); }
+  .strip{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:thin; padding-bottom:4px; }
+  .strip::-webkit-scrollbar{height:6px}
+  .strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
+  .thumb{
+    flex:0 0 auto; width:44px; aspect-ratio: 1697/2263; border-radius:4px; overflow:hidden;
+    border:2px solid transparent; cursor:pointer; opacity:.5; transition:opacity .15s, border-color .15s, transform .15s;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb:hover{opacity:.85}
+  .thumb.active{opacity:1;border-color:var(--teal);transform:translateY(-2px)}
+
+  .hint{ position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-size:11px;color:rgba(255,255,255,.4); pointer-events:none; letter-spacing:.03em; z-index:40; }
+
+  .strip-wrap.collapsed{ display:none; }
+
+  @media (max-width: 640px){
+    .brand span.full{display:none}
+    .hint{display:none}
+    .topbar{ padding:6px 10px; }
+    .brand{ font-size:12.5px; }
+    .pageinfo{ font-size:11.5px; }
+    .iconbtn{ width:30px; height:30px; font-size:14px; }
+    .stage{ padding:6px 4px; }
+    .navbtn{ width:34px;height:34px;font-size:16px; background:rgba(5,13,21,.45); }
+    .navbtn.prev{ left:2px } .navbtn.next{ right:2px }
+    .strip-wrap{ padding:6px 8px; }
+    .thumb{ width:30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span><span class="full">AMERICAS ALLIANCE</span><span>Magazine</span></div>
+  <div class="pageinfo" id="pageinfo">1 / 20</div>
+  <div class="topbtns">
+    <div class="iconbtn" id="btnThumbs" title="Mostrar/ocultar miniaturas">▤</div>
+    <div class="iconbtn" id="btnFullscreen" title="Pantalla completa">⛶</div>
+    <div class="iconbtn" id="btnDownload" title="Abrir PDF">⬇</div>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="navbtn prev" id="btnPrev">‹</div>
+  <div class="perspective"><div class="book" id="book"></div></div>
+  <div class="navbtn next" id="btnNext">›</div>
+  <div class="hint">← → para navegar · clic en una página para zoom</div>
+</div>
+
+<div class="strip-wrap" id="stripWrap"><div class="strip" id="strip"></div></div>
+<div class="zoomOverlay" id="zoomOverlay"><img id="zoomImg" src=""></div>
+
+<script>
+const TOTAL = 20;
+const PAGE_RATIO = 1697/2263; // single-page aspect, used for the whole book (fixed size)
+const pad = n => String(n).padStart(2,'0');
+const src = n => `pages/page-${pad(n)}.jpg`;
+
+// spreads[i] = { left: pageNum|null, right: pageNum|null }
+const spreads = [];
+spreads.push({ left:null, right:1 });
+for(let p = 2; p <= 18; p += 2) spreads.push({ left:p, right:p+1 });
+spreads.push({ left:20, right:null });
+
+const pageToSpread = {};
+spreads.forEach((s, i) => { if(s.left) pageToSpread[s.left]=i; if(s.right) pageToSpread[s.right]=i; });
+
+let current = 0;
+let animating = false;
+
+const stage = document.getElementById('stage');
+const book = document.getElementById('book');
+const pageinfo = document.getElementById('pageinfo');
+const strip = document.getElementById('strip');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const zoomOverlay = document.getElementById('zoomOverlay');
+const zoomImg = document.getElementById('zoomImg');
+
+function fitBook(){
+  const mobile = window.innerWidth <= 640;
+  const availH = stage.clientHeight - (mobile ? 10 : 44);
+  const availW = stage.clientWidth - (mobile ? 16 : 110);
+  const aspect = PAGE_RATIO * 2; // book is always double-width
+  let h = availH, w = h * aspect;
+  if(w > availW){ w = availW; h = w / aspect; }
+  book.style.width = w + 'px';
+  book.style.height = h + 'px';
+}
+
+function halfHTML(pageNum, side){
+  if(!pageNum) return `<div class="half ${side} blank"><div class="mark"></div></div>`;
+  return `<div class="half ${side}"><img src="${src(pageNum)}" alt="Página ${pageNum}"></div>`;
+}
+
+function renderStatic(){
+  fitBook();
+  const s = spreads[current];
+  book.innerHTML = halfHTML(s.left,'l') + halfHTML(s.right,'r');
+  updateInfo(s);
+  updateStripActive();
+  bindClicks();
+}
+
+function updateInfo(s){
+  const nums = [s.left, s.right].filter(Boolean);
+  pageinfo.textContent = nums.length === 2 ? `${nums[0]}–${nums[1]} / ${TOTAL}` : `${nums[0]} / ${TOTAL}`;
+  btnPrev.disabled = current === 0;
+  btnNext.disabled = current === spreads.length - 1;
+}
+
+function bindClicks(){
+  book.querySelectorAll('.half:not(.blank) img').forEach(img => {
+    img.addEventListener('click', () => {
+      zoomImg.src = img.src;
+      zoomOverlay.classList.add('show');
+    });
+  });
+}
+
+function buildStrip(){
+  for(let p = 1; p <= TOTAL; p++){
+    const t = document.createElement('div');
+    t.className = 'thumb';
+    t.dataset.page = p;
+    t.innerHTML = `<img src="thumbs/page-${pad(p)}.jpg" loading="lazy" alt="Página ${p}">`;
+    t.addEventListener('click', () => goTo(pageToSpread[p]));
+    strip.appendChild(t);
+  }
+}
+
+function updateStripActive(){
+  const s = spreads[current];
+  const active = new Set([s.left, s.right].filter(Boolean));
+  [...strip.children].forEach(el => el.classList.toggle('active', active.has(Number(el.dataset.page))));
+  const firstActive = strip.querySelector('.thumb.active');
+  if(firstActive) firstActive.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+}
+
+function next(){ if(!animating && current < spreads.length - 1) goTo(current + 1); }
+function prev(){ if(!animating && current > 0) goTo(current - 1); }
+
+function goTo(index){
+  if(animating || index === current || index < 0 || index >= spreads.length) return;
+  const dir = index > current ? 'fwd' : 'back';
+  animating = true;
+  zoomOverlay.classList.remove('show');
+
+  const oldS = spreads[current];
+  const newS = spreads[index];
+
+  // 1) base layer = the full NEW spread, underneath everything
+  book.innerHTML = halfHTML(newS.left,'l') + halfHTML(newS.right,'r');
+
+  // 2) static patch keeping the OLD content on the side that hasn't "turned" yet
+  const patchSide = dir === 'fwd' ? 'l' : 'r';
+  const patchPage = dir === 'fwd' ? oldS.left : oldS.right;
+  const patch = document.createElement('div');
+  patch.innerHTML = halfHTML(patchPage, patchSide);
+  const patchEl = patch.firstElementChild;
+  patchEl.style.zIndex = '3';
+  book.appendChild(patchEl);
+
+  // 3) the turning leaf
+  const leafSide = dir === 'fwd' ? 'r' : 'l';
+  const frontPage = dir === 'fwd' ? oldS.right : oldS.left;
+  const backPage  = dir === 'fwd' ? newS.left  : newS.right;
+
+  const leaf = document.createElement('div');
+  leaf.className = 'leaf';
+  leaf.style[leafSide === 'r' ? 'left' : 'left'] = leafSide === 'r' ? '50%' : '0';
+  leaf.style.transformOrigin = leafSide === 'r' ? 'left center' : 'right center';
+  leaf.innerHTML = `
+    <div class="face front">${frontPage ? `<img src="${src(frontPage)}">` : ''}</div>
+    <div class="face back">${backPage ? `<img src="${src(backPage)}">` : ''}</div>
+    <div class="shade"></div>
+  `;
+  book.appendChild(leaf);
+
+  const rot = dir === 'fwd' ? -179.9 : 179.9;
+
+  const leafAnim = leaf.animate(
+    [ { transform:'rotateY(0deg)' }, { transform:`rotateY(${rot}deg)` } ],
+    { duration:620, easing:'cubic-bezier(.4,.05,.2,1)', fill:'forwards' }
+  );
+  const shade = leaf.querySelector('.shade');
+  shade.animate(
+    [ {opacity:0, offset:0}, {opacity:.45, offset:.5}, {opacity:0, offset:1} ],
+    { duration:620, easing:'linear', fill:'forwards' }
+  );
+
+  current = index;
+  updateInfo(newS);
+  updateStripActive();
+
+  leafAnim.onfinish = () => {
+    leaf.remove();
+    patchEl.remove();
+    animating = false;
+    bindClicks();
+  };
+}
+
+btnNext.addEventListener('click', next);
+btnPrev.addEventListener('click', prev);
+
+document.addEventListener('keydown', (e) => {
+  if(zoomOverlay.classList.contains('show')){
+    if(e.key === 'Escape') zoomOverlay.classList.remove('show');
+    return;
+  }
+  if(e.key === 'ArrowRight') next();
+  else if(e.key === 'ArrowLeft') prev();
+});
+zoomOverlay.addEventListener('click', () => zoomOverlay.classList.remove('show'));
+
+let touchX = null;
+stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, {passive:true});
+stage.addEventListener('touchend', (e) => {
+  if(touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if(Math.abs(dx) > 50){ dx < 0 ? next() : prev(); }
+  touchX = null;
+}, {passive:true});
+
+document.getElementById('btnFullscreen').addEventListener('click', () => {
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen();
+});
+document.getElementById('btnDownload').addEventListener('click', () => {
+  window.open('AA_MAGAZINE_V1.pdf', '_blank', 'noopener');
+});
+
+window.addEventListener('resize', () => { if(!animating) fitBook(); });
+
+const stripWrap = document.getElementById('stripWrap');
+document.getElementById('btnThumbs').addEventListener('click', () => {
+  stripWrap.classList.toggle('collapsed');
+  requestAnimationFrame(fitBook);
+});
+if(window.innerWidth <= 640) stripWrap.classList.add('collapsed');
+
+buildStrip();
+renderStatic();
+</script>
+</body>
+</html>
