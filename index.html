@@ -86,7 +86,7 @@
 
   @media (max-width: 640px){
     .brand span.full{display:none}
-    .hint{display:none}
+    .hint{ font-size:10px; bottom:4px; white-space:nowrap; }
     .topbar{ padding:6px 10px; }
     .brand{ font-size:12.5px; }
     .pageinfo{ font-size:11.5px; }
@@ -115,7 +115,7 @@
   <div class="navbtn prev" id="btnPrev">‹</div>
   <div class="perspective"><div class="book" id="book"></div></div>
   <div class="navbtn next" id="btnNext">›</div>
-  <div class="hint">← → para navegar · clic en una página para zoom</div>
+  <div class="hint">Swipe or use ‹ › to turn pages · tap a page to view it full size</div>
 </div>
 
 <div class="strip-wrap" id="stripWrap"><div class="strip" id="strip"></div></div>
@@ -183,6 +183,7 @@ function updateInfo(s){
 function bindClicks(){
   book.querySelectorAll('.half:not(.blank) img').forEach(img => {
     img.addEventListener('click', () => {
+      if(justSwiped) return;
       zoomImg.src = img.src;
       zoomOverlay.classList.add('show');
     });
@@ -285,13 +286,21 @@ document.addEventListener('keydown', (e) => {
 });
 zoomOverlay.addEventListener('click', () => zoomOverlay.classList.remove('show'));
 
-let touchX = null;
-stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, {passive:true});
+let touchX = null, touchY = null, justSwiped = false;
+stage.addEventListener('touchstart', (e) => {
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, {passive:true});
 stage.addEventListener('touchend', (e) => {
   if(touchX === null) return;
   const dx = e.changedTouches[0].clientX - touchX;
-  if(Math.abs(dx) > 50){ dx < 0 ? next() : prev(); }
-  touchX = null;
+  const dy = e.changedTouches[0].clientY - touchY;
+  if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2){
+    justSwiped = true;
+    dx < 0 ? next() : prev();
+    setTimeout(() => { justSwiped = false; }, 400);
+  }
+  touchX = null; touchY = null;
 }, {passive:true});
 
 document.getElementById('btnFullscreen').addEventListener('click', () => {
