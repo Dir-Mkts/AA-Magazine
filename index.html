@@ -80,13 +80,18 @@
   .thumb:hover{opacity:.85}
   .thumb.active{opacity:1;border-color:var(--teal);transform:translateY(-2px)}
 
-  .hint{ position:absolute; bottom:8px; left:50%; transform:translateX(-50%); font-size:11px;color:rgba(255,255,255,.4); pointer-events:none; letter-spacing:.03em; z-index:40; }
+  .hint{
+    position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
+    font-size:12px; color:rgba(234,242,245,.85); pointer-events:none; letter-spacing:.02em; z-index:40;
+    background:rgba(5,13,21,.55); padding:5px 12px; border-radius:20px; white-space:nowrap;
+    border:1px solid rgba(255,255,255,.1);
+  }
 
   .strip-wrap.collapsed{ display:none; }
 
   @media (max-width: 640px){
     .brand span.full{display:none}
-    .hint{ font-size:10px; bottom:4px; white-space:nowrap; }
+    .hint{ font-size:10.5px; bottom:22px; padding:4px 10px; }
     .topbar{ padding:6px 10px; }
     .brand{ font-size:12.5px; }
     .pageinfo{ font-size:11.5px; }
@@ -180,14 +185,29 @@ function updateInfo(s){
   btnNext.disabled = current === spreads.length - 1;
 }
 
+let zoomedSide = null;
+
 function bindClicks(){
-  book.querySelectorAll('.half:not(.blank) img').forEach(img => {
+  book.querySelectorAll('.half:not(.blank)').forEach(half => {
+    const img = half.querySelector('img');
+    if(!img) return;
     img.addEventListener('click', () => {
       if(justSwiped) return;
+      zoomedSide = half.classList.contains('l') ? 'l' : 'r';
       zoomImg.src = img.src;
       zoomOverlay.classList.add('show');
     });
   });
+}
+
+function updateZoomImage(){
+  if(!zoomOverlay.classList.contains('show')) return;
+  const s = spreads[current];
+  const preferred = zoomedSide === 'l' ? s.left : s.right;
+  const fallback = zoomedSide === 'l' ? s.right : s.left;
+  const page = preferred || fallback;
+  if(preferred) zoomedSide = zoomedSide; else zoomedSide = zoomedSide === 'l' ? 'r' : 'l';
+  if(page) zoomImg.src = src(page);
 }
 
 function buildStrip(){
@@ -264,6 +284,7 @@ function goTo(index){
   current = index;
   updateInfo(newS);
   updateStripActive();
+  updateZoomImage();
 
   leafAnim.onfinish = () => {
     leaf.remove();
@@ -277,14 +298,34 @@ btnNext.addEventListener('click', next);
 btnPrev.addEventListener('click', prev);
 
 document.addEventListener('keydown', (e) => {
-  if(zoomOverlay.classList.contains('show')){
-    if(e.key === 'Escape') zoomOverlay.classList.remove('show');
+  if(zoomOverlay.classList.contains('show') && e.key === 'Escape'){
+    zoomOverlay.classList.remove('show');
     return;
   }
   if(e.key === 'ArrowRight') next();
   else if(e.key === 'ArrowLeft') prev();
 });
-zoomOverlay.addEventListener('click', () => zoomOverlay.classList.remove('show'));
+zoomOverlay.addEventListener('click', () => {
+  if(justSwipedZoom) return;
+  zoomOverlay.classList.remove('show');
+});
+
+let zoomTouchX = null, zoomTouchY = null, justSwipedZoom = false;
+zoomOverlay.addEventListener('touchstart', (e) => {
+  zoomTouchX = e.touches[0].clientX;
+  zoomTouchY = e.touches[0].clientY;
+}, {passive:true});
+zoomOverlay.addEventListener('touchend', (e) => {
+  if(zoomTouchX === null) return;
+  const dx = e.changedTouches[0].clientX - zoomTouchX;
+  const dy = e.changedTouches[0].clientY - zoomTouchY;
+  if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2){
+    justSwipedZoom = true;
+    dx < 0 ? next() : prev();
+    setTimeout(() => { justSwipedZoom = false; }, 400);
+  }
+  zoomTouchX = null; zoomTouchY = null;
+}, {passive:true});
 
 let touchX = null, touchY = null, justSwiped = false;
 stage.addEventListener('touchstart', (e) => {
