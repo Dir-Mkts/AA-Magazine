@@ -236,7 +236,6 @@ function goTo(index){
   if(animating || index === current || index < 0 || index >= spreads.length) return;
   const dir = index > current ? 'fwd' : 'back';
   animating = true;
-  zoomOverlay.classList.remove('show');
 
   const oldS = spreads[current];
   const newS = spreads[index];
