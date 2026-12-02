@@ -166,7 +166,7 @@ function fitBook(){
 
 function halfHTML(pageNum, side){
   if(!pageNum) return `<div class="half ${side} blank"><div class="mark"></div></div>`;
-  return `<div class="half ${side}"><img src="${src(pageNum)}" alt="Página ${pageNum}"></div>`;
+  return `<div class="half ${side}" data-page="${pageNum}"><img src="${src(pageNum)}" alt="Página ${pageNum}"></div>`;
 }
 
 function renderStatic(){
@@ -185,7 +185,7 @@ function updateInfo(s){
   btnNext.disabled = current === spreads.length - 1;
 }
 
-let zoomedSide = null;
+let zoomedPage = null;
 
 function bindClicks(){
   book.querySelectorAll('.half:not(.blank)').forEach(half => {
@@ -193,7 +193,7 @@ function bindClicks(){
     if(!img) return;
     img.addEventListener('click', () => {
       if(justSwiped) return;
-      zoomedSide = half.classList.contains('l') ? 'l' : 'r';
+      zoomedPage = Number(half.dataset.page);
       zoomImg.src = img.src;
       zoomOverlay.classList.add('show');
     });
@@ -203,12 +203,26 @@ function bindClicks(){
 function updateZoomImage(){
   if(!zoomOverlay.classList.contains('show')) return;
   const s = spreads[current];
-  const preferred = zoomedSide === 'l' ? s.left : s.right;
-  const fallback = zoomedSide === 'l' ? s.right : s.left;
-  const page = preferred || fallback;
-  if(preferred) zoomedSide = zoomedSide; else zoomedSide = zoomedSide === 'l' ? 'r' : 'l';
-  if(page) zoomImg.src = src(page);
+  if(zoomedPage !== s.left && zoomedPage !== s.right){
+    zoomedPage = s.left || s.right;
+  }
+  if(zoomedPage) zoomImg.src = src(zoomedPage);
 }
+
+// Moves the zoomed view exactly one physical page forward/back, jumping
+// to whichever spread contains that page (instead of skipping a whole
+// two-page spread the way next()/prev() do on the open-book view).
+function zoomStep(delta){
+  if(zoomedPage == null) return;
+  const target = zoomedPage + delta;
+  if(target < 1 || target > TOTAL) return;
+  zoomedPage = target;
+  const spreadIndex = pageToSpread[target];
+  if(spreadIndex !== current && !animating) goTo(spreadIndex);
+  else updateZoomImage();
+}
+function zoomNext(){ zoomStep(1); }
+function zoomPrev(){ zoomStep(-1); }
 
 function buildStrip(){
   for(let p = 1; p <= TOTAL; p++){
@@ -301,6 +315,11 @@ document.addEventListener('keydown', (e) => {
     zoomOverlay.classList.remove('show');
     return;
   }
+  if(zoomOverlay.classList.contains('show')){
+    if(e.key === 'ArrowRight') zoomNext();
+    else if(e.key === 'ArrowLeft') zoomPrev();
+    return;
+  }
   if(e.key === 'ArrowRight') next();
   else if(e.key === 'ArrowLeft') prev();
 });
@@ -320,7 +339,7 @@ zoomOverlay.addEventListener('touchend', (e) => {
   const dy = e.changedTouches[0].clientY - zoomTouchY;
   if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2){
     justSwipedZoom = true;
-    dx < 0 ? next() : prev();
+    dx < 0 ? zoomNext() : zoomPrev();
     setTimeout(() => { justSwipedZoom = false; }, 400);
   }
   zoomTouchX = null; zoomTouchY = null;
